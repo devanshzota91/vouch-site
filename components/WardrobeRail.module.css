@@ -1,0 +1,11 @@
+.svg { width: 100%; height: auto; max-height: 70vh; font-family: var(--font-body), sans-serif; }
+.hg { animation: slide 9s ease-in-out infinite; }
+.hg:nth-of-type(2) { animation-delay: -1.8s; }
+.hg:nth-of-type(3) { animation-delay: -3.6s; }
+.hg:nth-of-type(4) { animation-delay: -5.4s; }
+.hg:nth-of-type(5) { animation-delay: -7.2s; }
+.tick { animation: pop 4.5s ease-in-out infinite; transform-origin: center; transform-box: fill-box; }
+.scan { animation: scan 4.5s linear infinite; }
+@keyframes slide { 0%, 100% { transform: translateX(0); } 45%, 55% { transform: translateX(-18px); } }
+@keyframes pop { 0%, 30% { opacity: 0; transform: scale(.6); } 40%, 85% { opacity: 1; transform: scale(1); } 100% { opacity: 0; } }
+@keyframes scan { from { transform: translateY(0); } to { transform: translateY(250px); } }
