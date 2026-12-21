@@ -28,7 +28,7 @@ export default function Nav() {
       <div className={styles.inner}>
         <Link href="/" className={styles.logo} aria-label="Vouch explainer home">
           <span className={styles.dot} aria-hidden="true" />
-          Vouch<span className={styles.soft}>, decoded</span>
+          <span>Vouch<span className={styles.soft}>, decoded</span></span>
         </Link>
 
         <nav aria-label="Main" className={styles.desktop}>
@@ -53,7 +53,17 @@ export default function Nav() {
 
       <nav id="mobile-menu" aria-label="Main" className={styles.mobile} data-open={open} hidden={!open}>
         {pages.map((p) => (
-          <Link key={p.href} href={p.href} aria-current={path === p.href ? "page" : undefined} className={styles.mlink}>
+          <Link
+            key={p.href}
+            href={p.href}
+            aria-current={path === p.href ? "page" : undefined}
+            className={styles.mlink}
+            onClick={() => {
+              // Unlock scrolling before navigating so the new page starts at the top.
+              document.body.style.overflow = "";
+              setOpen(false);
+            }}
+          >
             {p.label}
           </Link>
         ))}
