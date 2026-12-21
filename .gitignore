@@ -1,1 +1,14 @@
+# Intro video stays local only
 intro.mp4
+public/intro.mp4
+
+# Dependencies and builds
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+
+# Env and platform
+.env*
+.vercel
+.DS_Store
