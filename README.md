@@ -21,7 +21,7 @@ app/                 Routes (one folder per page) plus layout, global styles and
 components/          Reusable UI; client components are marked "use client"
 data/content.ts      All copy, numbers and page list
 data/sources.ts      Every source link, referenced by id from content.ts
-public/              Static files (put intro.mp4 here locally; it is git-ignored)
+public/media/        All media files, listed in data/media.ts (intro.mp4 is git-ignored)
 ```
 
 To change a number or sentence, edit `data/content.ts`. To add a page, create `app/<name>/page.tsx` and add it to `pages` in `data/content.ts`; it then appears in the menu, footer and previous/next links.
@@ -33,7 +33,7 @@ npm install
 npm run dev        # http://localhost:3000
 ```
 
-Optional: place your own `intro.mp4` in `public/` to play it behind the opening screen. Without it, the opening shows on a dark background.
+Optional: place your own `intro.mp4` in `public/media/` to play it behind the opening screen. Without it, the opening shows on a dark background.
 
 ## Responsive design
 

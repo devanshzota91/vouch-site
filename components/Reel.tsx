@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { media } from "@/data/media";
 import styles from "./Reel.module.css";
 
 /**
- * Full-screen opening. Plays /intro.mp4 from the public folder when it exists
+ * Full-screen opening. Plays the intro video from public/media when it exists
  * (kept out of the repository); otherwise shows the copy on a dark background.
  */
 export default function Reel() {
@@ -38,7 +39,7 @@ export default function Reel() {
         <video
           ref={ref}
           className={styles.video}
-          src="/intro.mp4"
+          src={media.intro}
           autoPlay
           muted
           loop

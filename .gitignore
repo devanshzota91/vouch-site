@@ -1,6 +1,6 @@
-# Intro video stays local only
+# Intro video stays out of the repository
+public/media/intro.mp4
 intro.mp4
-public/intro.mp4
 
 # Dependencies and builds
 node_modules/
