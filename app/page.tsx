@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Reel from "@/components/Reel";
-import HoloCloset from "@/components/HoloCloset";
+import ClosetExperience from "@/components/ClosetExperience";
 import ClosetCheck from "@/components/ClosetCheck";
 import { pages } from "@/data/content";
 import styles from "./home.module.css";
@@ -19,7 +19,7 @@ export default function Home() {
     <>
       <Reel />
 
-      <HoloCloset />
+      <ClosetExperience />
 
       <section id="play" className="band">
         <div className="wrap">
