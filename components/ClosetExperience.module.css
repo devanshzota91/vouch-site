@@ -110,6 +110,10 @@
 .dots button::after { content: ""; position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: rgba(143, 247, 255, .35); }
 .dots button[aria-current="true"]::after { background: #8ff7ff; box-shadow: 0 0 8px #8ff7ff; }
 .hint { display: block; text-align: center; margin-top: 6px; font-size: 12px; color: #8ff7ff; letter-spacing: .03em; }
+/* Wide screens: panel on the right, ring framed to its left */
+@media (min-width: 1000px) and (min-aspect-ratio: 1/1) {
+  .panel { left: auto; right: var(--gutter); top: 50%; bottom: auto; transform: translateY(-50%); width: 360px; }
+}
 @media (max-width: 600px) {
   .pieces li:nth-child(n + 5) { display: none; }
   .panel { padding: 12px 14px; }

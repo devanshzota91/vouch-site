@@ -95,14 +95,14 @@ export function createClosetScene(canvas: HTMLCanvasElement, opts: { hi: boolean
     const portrait = aspect < 0.85;
     // Hologram path: starts where the viewer stands, walks in, steps aside to face the ring.
     const walkT = easeIO(seg(p, 0.4, 0.6));
-    const sideT = ease(seg(p, 0.58, 0.68));
+    const sideT = easeIO(seg(p, 0.58, 0.72));
     holoPos.set(0, 0, 2.32 + (-2.4 - 2.32) * walkT);
-    holoPos.x = -2.1 * sideT;
-    holoPos.z += (-3.9 - -2.4) * sideT;
+    holoPos.x = -2.0 * sideT;
+    holoPos.z += (-6.6 - -2.4) * sideT;
     holo.root.position.copy(holoPos);
     const faceRing = Math.atan2(ROOM.center.x - holoPos.x, ROOM.center.z - holoPos.z);
     holo.root.rotation.y = Math.PI + (faceRing - Math.PI) * sideT;
-    const walking = clamp(seg(p, 0.4, 0.44) - seg(p, 0.66, 0.7));
+    const walking = clamp(seg(p, 0.4, 0.44) - seg(p, 0.7, 0.74));
 
     // Camera keyframes, blended in sequence so later stages take over.
     const bob = p < 0.3 && !opts.reduced ? Math.sin(time * 1.7) * 0.008 : 0;
@@ -126,8 +126,9 @@ export function createClosetScene(canvas: HTMLCanvasElement, opts: { hi: boolean
     camPos.lerp(tmp, rise);
     camLook.lerp(v(0, 0.8, -5), rise);
     const settle = easeIO(seg(p, 0.84, 0.94));
-    camPos.lerp(v(0, 2.2, portrait ? 0.4 : -1.05), settle);
-    camLook.lerp(v(0, 1.45, -5), settle);
+    // Wide screens: the outfit panel sits on the right, so frame the ring left of centre.
+    camPos.lerp(v(portrait ? 0 : 0.55, 2.2, portrait ? -0.2 : -1.0), settle);
+    camLook.lerp(v(portrait ? 0 : 0.95, portrait ? 1.3 : 1.45, -5), settle);
     camera.position.copy(camPos);
     camera.lookAt(camLook);
     // A small dolly-zoom as we leave the lens: field of view widens, then relaxes.

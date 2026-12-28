@@ -71,7 +71,11 @@ export default function ClosetExperience() {
         a.forEach((l, i) => {
           const el = labelRefs.current[i];
           if (!el) return;
-          el.style.transform = `translate(${l.x}px, ${l.y}px) translate(-50%, -100%)`;
+          // Keep labels fully on screen
+          const half = el.offsetWidth / 2 + 8;
+          const x = Math.min(canvas.clientWidth - half, Math.max(half, l.x));
+          const y = Math.max(el.offsetHeight + 12, l.y);
+          el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
           el.style.opacity = l.visible ? String(opacity) : "0";
         });
       });
