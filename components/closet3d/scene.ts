@@ -1,20 +1,25 @@
 import * as THREE from "three";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
+import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { outfits } from "@/data/outfits";
 import { createHologram, hologramMaterial } from "./hologram";
 import { ROOM, buildEntrance, buildRoom } from "./room";
 import { outfitCard } from "./textures";
 
 /*
- * Timeline, driven by scroll progress p (0 to 1):
+ * Timeline, driven by scroll progress p (0 to 1). No on-screen text: the camera tells the story.
  *   0.00 to 0.12  first person through smart glasses, facing the carved doors
  *   0.12 to 0.30  the doors swing open from the middle
- *   0.28 to 0.46  the camera slips out of the wearer's head into third person; the hologram appears
- *   0.40 to 0.66  the hologram walks in, camera following, and steps aside
- *   0.62 to 0.84  camera rises and circles the room once, showing each corner
- *   0.84 to 0.94  camera settles in front of the outfit ring, which powers up
+ *   0.28 to 0.44  the camera pulls straight back out of the wearer's head; the see-through hologram appears in front
+ *   0.42 to 0.66  the hologram walks into the gallery, camera following directly behind and through him
+ *   0.62 to 0.80  he steps aside; the camera stops at the entrance with all four wall cabinets in view
+ *   0.80 to 0.94  camera moves to the outfit ring, which powers up
  *   0.94 to 1.00  hold: the ring is swipeable
  */
-export const PHASE = { hudOut: [0.28, 0.36], labels: [0.64, 0.86], ring: [0.88, 1] } as const;
+export const PHASE = { hudOut: [0.28, 0.36], ring: [0.88, 1] } as const;
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const seg = (p: number, a: number, b: number) => clamp((p - a) / (b - a));
@@ -23,30 +28,40 @@ const easeIO = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 /
 
 export type ClosetScene = ReturnType<typeof createClosetScene>;
 
-export function createClosetScene(canvas: HTMLCanvasElement, opts: { hi: boolean; onActive: (i: number) => void; reduced: boolean }) {
+export async function createClosetScene(canvas: HTMLCanvasElement, opts: { hi: boolean; onActive: (i: number) => void; reduced: boolean }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, opts.hi ? 2 : 1.5));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
-  renderer.setClearColor("#120a16");
+  renderer.toneMappingExposure = 1.0;
+  renderer.setClearColor("#0a0605");
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog("#120a16", 14, 30);
+  scene.fog = new THREE.Fog("#0a0605", 16, 34);
+  // Image-based lighting gives wood, brass, glass and marble believable reflections.
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.26;
   const camera = new THREE.PerspectiveCamera(55, 1, 0.05, 60);
 
-  const entrance = buildEntrance(opts.hi);
+  const entrance = await buildEntrance(opts.hi);
   scene.add(entrance.group);
   const room = buildRoom(opts.hi);
   scene.add(room.group);
-  scene.add(new THREE.AmbientLight("#ffffff", 0.25));
+
+  // Soft glow on flames, fanlight, LEDs and the hologram
+  const composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), opts.hi ? 0.32 : 0.26, 0.45, 0.92);
+  composer.addPass(bloom);
+  composer.addPass(new OutputPass());
 
   const holo = createHologram();
   scene.add(holo.root);
 
   /* -------------------------- Outfit ring -------------------------- */
   const ring = new THREE.Group();
-  ring.position.set(ROOM.center.x, 1.5, ROOM.center.z);
+  ring.position.set(ROOM.center.x, 1.55, ROOM.center.z);
   scene.add(ring);
   const N = outfits.length;
   const STEP = (Math.PI * 2) / N;
@@ -93,62 +108,60 @@ export function createClosetScene(canvas: HTMLCanvasElement, opts: { hi: boolean
 
   function place(p: number, time: number) {
     const portrait = aspect < 0.85;
-    // Hologram path: starts where the viewer stands, walks in, steps aside to face the ring.
-    const walkT = easeIO(seg(p, 0.4, 0.6));
-    const sideT = easeIO(seg(p, 0.58, 0.72));
-    holoPos.set(0, 0, 2.32 + (-2.4 - 2.32) * walkT);
-    holoPos.x = -2.0 * sideT;
-    holoPos.z += (-6.6 - -2.4) * sideT;
+    // Hologram: starts where the viewer stands, walks straight in, then steps aside to the left.
+    const walkT = easeIO(seg(p, 0.42, 0.64));
+    const sideT = easeIO(seg(p, 0.62, 0.76));
+    holoPos.set(0, 0, 2.32 + (-2.9 - 2.32) * walkT);
+    holoPos.x = -1.55 * sideT;
+    holoPos.z += (-4.1 - -2.9) * sideT;
     holo.root.position.copy(holoPos);
     const faceRing = Math.atan2(ROOM.center.x - holoPos.x, ROOM.center.z - holoPos.z);
-    holo.root.rotation.y = Math.PI + (faceRing - Math.PI) * sideT;
-    const walking = clamp(seg(p, 0.4, 0.44) - seg(p, 0.7, 0.74));
+    holo.root.rotation.y = Math.PI + (faceRing - Math.PI) * ease(seg(p, 0.7, 0.8));
+    const walking = clamp(seg(p, 0.42, 0.46) - seg(p, 0.76, 0.8));
 
-    // Camera keyframes, blended in sequence so later stages take over.
     const bob = p < 0.3 && !opts.reduced ? Math.sin(time * 1.7) * 0.008 : 0;
-    camPos.set(0, 1.66 + bob, 2.95);
-    camLook.set(0, 1.55, 0);
+    // 1. Through the eyes, facing the doors; pushing forward as they open
+    // Standing back a few steps so the whole doorway, fanlight and both lanterns are in view
+    camPos.set(0, 1.68 + bob, portrait ? 6.2 : 4.8);
+    camLook.set(0, 2.15, 0);
     const push = easeIO(seg(p, 0.12, 0.28));
-    camPos.lerp(v(0, 1.66 + bob, 2.24), push);
-    const out = easeIO(seg(p, 0.28, 0.46));
-    camPos.lerp(v(portrait ? 0.6 : 1.1, 2.3, portrait ? 6.4 : 5.2), out);
-    camLook.lerp(v(0, 1.25, 0.6), out);
-    const follow = easeIO(seg(p, 0.42, 0.5));
-    tmp.copy(holoPos).add(v(portrait ? 0.5 : 0.9, 2.1, portrait ? 3.8 : 3.0));
+    camPos.lerp(v(0, 1.68 + bob, 2.24), push);
+    camLook.lerp(v(0, 1.62, 0), push);
+    // 2. Pull straight back along the same line: the hologram materialises in front of us
+    const back = easeIO(seg(p, 0.28, 0.44));
+    const behind = portrait ? 3.6 : 3.0;
+    camPos.lerp(v(0, 1.9, 2.32 + behind), back);
+    camLook.lerp(v(0, 1.55, -4), back);
+    // 3. Follow directly behind him as he walks in (we look through him)
+    const follow = easeIO(seg(p, 0.42, 0.48));
+    tmp.set(0, 1.9, Math.max(holoPos.z + behind, 0.9));
     camPos.lerp(tmp, follow);
-    tmp.copy(holoPos).add(v(0, 1.15, -2.6));
+    tmp.set(0, 1.5, holoPos.z - 6);
     camLook.lerp(tmp, follow);
-    // Reveal: rise above the walls and circle the room once so every corner faces us in turn.
-    const rise = easeIO(seg(p, 0.6, 0.67));
-    const spin = easeIO(seg(p, 0.62, 0.84)) * Math.PI * 2;
-    const R = portrait ? 9.5 : 7.2, H = portrait ? 7.5 : 5.6;
-    tmp.set(ROOM.center.x + Math.sin(spin) * R, H, ROOM.center.z + Math.cos(spin) * R);
-    camPos.lerp(tmp, rise);
-    camLook.lerp(v(0, 0.8, -5), rise);
-    const settle = easeIO(seg(p, 0.84, 0.94));
-    // Wide screens: the outfit panel sits on the right, so frame the ring left of centre.
-    camPos.lerp(v(portrait ? 0 : 0.55, 2.2, portrait ? -0.2 : -1.0), settle);
-    camLook.lerp(v(portrait ? 0 : 0.95, portrait ? 1.3 : 1.45, -5), settle);
+    // 4. Stop just inside the doors: the whole gallery, all four cabinets in view
+    const view = easeIO(seg(p, 0.62, 0.78));
+    camPos.lerp(v(0, 2.05, portrait ? 0.15 : -0.25), view);
+    camLook.lerp(v(0, 1.45, -11), view);
+    // 5. Move up to the outfit ring
+    const settle = easeIO(seg(p, 0.8, 0.94));
+    camPos.lerp(v(portrait ? 0 : 0.55, 2.1, portrait ? -1.1 : -1.75), settle);
+    camLook.lerp(v(portrait ? 0 : 0.95, portrait ? 1.35 : 1.5, -5.6), settle);
     camera.position.copy(camPos);
     camera.lookAt(camLook);
-    // A small dolly-zoom as we leave the lens: field of view widens, then relaxes.
     const fpFov = portrait ? 66 : 52;
-    const tpFov = portrait ? 62 : 48;
-    camera.fov = fpFov + (tpFov - fpFov) * out + Math.sin(out * Math.PI) * 8;
+    const tpFov = portrait ? 72 : 58; // wide enough to hold both side walls
+    camera.fov = fpFov + (tpFov - fpFov) * back;
     camera.updateProjectionMatrix();
 
     entrance.setOpen(ease(seg(p, 0.12, 0.3)));
-    entrance.setOpacity(1 - ease(seg(p, 0.6, 0.66)));
-
-    const holoOpacity = ease(seg(p, 0.3, 0.38));
-    return { walking, holoOpacity };
+    entrance.update(time);
+    return { walking, holoOpacity: ease(seg(p, 0.3, 0.4)) };
   }
 
   /* ---------------------------- Loop ---------------------------- */
   const clock = new THREE.Clock();
   let raf = 0;
   let running = false;
-  const anchorsOut = room.anchors.map(() => ({ x: 0, y: 0, visible: false }));
 
   function frame() {
     raf = requestAnimationFrame(frame);
@@ -192,27 +205,18 @@ export function createClosetScene(canvas: HTMLCanvasElement, opts: { hi: boolean
     const idx = ((Math.round(-angle / STEP) % N) + N) % N;
     if (idx !== active && power > 0.5) { active = idx; opts.onActive(idx); }
 
-    // Corner labels projected to screen space
-    const show = ease(seg(progress, 0.64, 0.68)) * (1 - ease(seg(progress, 0.83, 0.86)));
-    room.anchors.forEach((a, i) => {
-      tmp.copy(a.pos).project(camera);
-      anchorsOut[i].x = (tmp.x * 0.5 + 0.5) * canvas.clientWidth;
-      anchorsOut[i].y = (-tmp.y * 0.5 + 0.5) * canvas.clientHeight;
-      // Only label a corner while the camera can see its open front.
-      const facing = (camera.position.x - a.pos.x) * (ROOM.center.x - a.pos.x) + (camera.position.z - a.pos.z) * (ROOM.center.z - a.pos.z);
-      anchorsOut[i].visible = show > 0.05 && tmp.z < 1 && facing > 0;
-    });
-    labelCb?.(anchorsOut, show);
-    renderer.render(scene, camera);
+    composer.render();
   }
 
-  let labelCb: ((a: typeof anchorsOut, opacity: number) => void) | null = null;
 
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
     aspect = w / h;
     renderer.setSize(w, h, false);
+    composer.setPixelRatio(renderer.getPixelRatio());
+    composer.setSize(w, h);
+    bloom.resolution.set(w / 2, h / 2);
     camera.aspect = aspect;
     camera.updateProjectionMatrix();
   }
@@ -223,8 +227,6 @@ export function createClosetScene(canvas: HTMLCanvasElement, opts: { hi: boolean
     start() { if (!running) { running = true; clock.getDelta(); frame(); } },
     stop() { running = false; cancelAnimationFrame(raf); },
     resize,
-    onLabels(cb: typeof labelCb) { labelCb = cb; },
-    labels: room.anchors.map((a) => a.label),
     ringReady: () => progress > 0.9,
     dragStart() { dragging = true; touched = true; vel = 0; },
     dragMove(dxPx: number, dt: number) {
@@ -237,6 +239,8 @@ export function createClosetScene(canvas: HTMLCanvasElement, opts: { hi: boolean
     goTo(i: number) { touched = true; vel = 0; const cur = Math.round(-angle / STEP); let d = ((i - cur) % N + N) % N; if (d > N / 2) d -= N; angle = -(cur + d) * STEP; },
     dispose() {
       this.stop();
+      composer.dispose();
+      pmrem.dispose();
       renderer.dispose();
       scene.traverse((o) => {
         const m = o as THREE.Mesh;

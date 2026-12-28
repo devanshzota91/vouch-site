@@ -16,11 +16,9 @@ import styles from "./ClosetExperience.module.css";
 export default function ClosetExperience() {
   const sectionRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const labelRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const sceneRef = useRef<ClosetScene | null>(null);
   const [supported, setSupported] = useState(true);
   const [active, setActive] = useState(0);
-  const [labels, setLabels] = useState<string[]>([]);
   const [clock, setClock] = useState("");
 
   useEffect(() => {
@@ -49,36 +47,24 @@ export default function ClosetExperience() {
         raf = 0;
         const p = progress();
         section.style.setProperty("--p", p.toFixed(4));
-        section.dataset.stage = p < 0.12 ? "lens" : p < 0.3 ? "doors" : p < 0.4 ? "exit" : p < 0.6 ? "walk" : p < 0.86 ? "reveal" : "ring";
+        section.dataset.stage = p < 0.12 ? "lens" : p < 0.3 ? "doors" : p < 0.42 ? "exit" : p < 0.66 ? "walk" : p < 0.86 ? "gallery" : "ring";
         sceneRef.current?.setProgress(p);
       });
     };
 
-    import("./closet3d/scene").then(({ createClosetScene }) => {
+    import("./closet3d/scene").then(async ({ createClosetScene }) => {
       if (disposed) return;
       const hi = window.matchMedia("(pointer: fine)").matches && window.innerWidth > 900;
       const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       let s: ClosetScene;
       try {
-        s = createClosetScene(canvas, { hi, reduced, onActive: (i) => setActive(i) });
+        s = await createClosetScene(canvas, { hi, reduced, onActive: (i) => setActive(i) });
+        if (disposed) { s.dispose(); return; }
       } catch {
         setSupported(false);
         return;
       }
       sceneRef.current = s;
-      setLabels(s.labels);
-      s.onLabels((a, opacity) => {
-        a.forEach((l, i) => {
-          const el = labelRefs.current[i];
-          if (!el) return;
-          // Keep labels fully on screen
-          const half = el.offsetWidth / 2 + 8;
-          const x = Math.min(canvas.clientWidth - half, Math.max(half, l.x));
-          const y = Math.max(el.offsetHeight + 12, l.y);
-          el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
-          el.style.opacity = l.visible ? String(opacity) : "0";
-        });
-      });
       s.setProgress(progress());
       onScroll();
       // Only render while the section is on screen.
@@ -131,7 +117,7 @@ export default function ClosetExperience() {
   const o = outfits[active];
 
   return (
-    <section id="how" ref={sectionRef} className={styles.story} data-stage="lens" data-tour-end="0.95" style={{ "--p": 0 } as CSSProperties} aria-label="Walk into your closet: a 3D scene">
+    <section id="how" ref={sectionRef} className={styles.story} data-stage="lens" data-tour-end="0.95" style={{ "--p": 0 } as CSSProperties} aria-label="Walk into your closet: a 3D scene. Scroll to open the doors and step inside.">
       <div className={styles.stage}>
         <div
           className={styles.canvasWrap}
@@ -149,42 +135,14 @@ export default function ClosetExperience() {
           <div className={styles.lens} />
           <div className={styles.hudTop}>
             <span className={styles.rec} />
-            <span>Vouch Lens</span>
-            <span className={styles.sep} />
             <span>{clock}</span>
             <span className={styles.battery}><i /></span>
           </div>
           <div className={styles.reticle} />
-          <div className={styles.hudCard}>
-            <small>Closet detected</small>
-            <b>Your walk-in closet</b>
-            <span className={styles.hudLine}>Carved walnut doors · 2 m ahead</span>
-            <span className={styles.hudAction}><i />Scroll to push the doors</span>
-          </div>
         </div>
 
-        {/* Captions for each stage */}
-        <div className={styles.captions}>
-          <div className={styles.caption} data-for="lens">
-            <h2>Okay, glasses on.</h2>
-            <p>You&apos;re looking through the lens at the doors to your closet.</p>
-          </div>
-          <div className={styles.caption} data-for="exit">
-            <h2>Now step out of yourself</h2>
-            <p>Your hologram double walks in for you.</p>
-          </div>
-          <div className={styles.caption} data-for="reveal">
-            <h2>Four corners. Everything you own.</h2>
-            <p>Shirts, trousers, accessories, shoes, each in its own corner.</p>
-          </div>
-        </div>
-
-        {/* Corner labels, positioned from the 3D scene each frame */}
-        <div className={styles.labels} aria-hidden="true">
-          {labels.map((l, i) => (
-            <span key={l} ref={(el) => { labelRefs.current[i] = el; }} className={styles.label}>{l}</span>
-          ))}
-        </div>
+        {/* A quiet scroll cue at the very start; no words */}
+        <div className={styles.cue} aria-hidden="true"><i /></div>
 
         {/* Outfit ring controls */}
         <div className={styles.panel} aria-live="polite">
