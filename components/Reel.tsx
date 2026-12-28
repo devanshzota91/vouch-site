@@ -38,13 +38,14 @@ export default function Reel() {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const start = window.scrollY;
     const top = story.getBoundingClientRect().top + window.scrollY - (document.querySelector("header")?.clientHeight ?? 0);
-    const end = top + story.offsetHeight - window.innerHeight;
+    const endAt = Number(story.dataset.tourEnd ?? 1);
+    const end = top + (story.offsetHeight - window.innerHeight) * endAt;
     if (reduce) { go(top); return; }
 
     let raf = 0;
     let t0 = 0;
     const lead = 900; // ms to reach the scene
-    const walk = Math.min(9000, Math.max(5000, (end - top) * 3)); // ms to play the scene
+    const walk = Math.min(16000, Math.max(5000, (end - top) * 2.6)); // ms to play the scene
     const stop = () => {
       cancelAnimationFrame(raf);
       for (const ev of ["wheel", "touchstart", "keydown", "pointerdown"] as const) window.removeEventListener(ev, stop);
