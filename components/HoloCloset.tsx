@@ -144,10 +144,10 @@ export default function HoloCloset() {
 
           {/* Readout once the scan finishes */}
           <g className={styles.readout}>
-            <rect x="214" y="22" width="172" height="44" rx="22" fill="#1a1020" stroke="#5ef2ff" strokeWidth="1.5" />
-            <circle cx="238" cy="44" r="8" fill="#3fbf7f" />
-            <path d="M234 44 l3 3 6 -7" stroke="#fff" strokeWidth="2" fill="none" />
-            <text x="254" y="49" fill="#f6eef3" fontSize="14" fontWeight="800">10 items, 23 outfits</text>
+            <rect x="205" y="22" width="190" height="44" rx="22" fill="#1a1020" stroke="#5ef2ff" strokeWidth="1.5" />
+            <circle cx="229" cy="44" r="8" fill="#3fbf7f" />
+            <path d="M225 44 l3 3 6 -7" stroke="#fff" strokeWidth="2" fill="none" />
+            <text x="245" y="49" fill="#f6eef3" fontSize="14" fontWeight="800">10 items scanned</text>
           </g>
         </svg>
       </div>
