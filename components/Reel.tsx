@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { media } from "@/data/media";
 import styles from "./Reel.module.css";
 
@@ -24,6 +24,43 @@ export default function Reel() {
     // Respect reduced-motion: show the first frame instead of autoplaying.
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) v.pause();
   }, []);
+
+  /**
+   * "Show me how": glide down to the hologram scene, then keep scrolling slowly
+   * through it so the walk plays by itself. Any wheel, touch or key stops it.
+   */
+  const tour = (e: MouseEvent<HTMLAnchorElement>) => {
+    const story = document.getElementById("how");
+    if (!story) return;
+    e.preventDefault();
+    // Instant jumps per frame; the page-wide smooth scrolling would fight the animation.
+    const go = (y: number) => window.scrollTo({ top: y, behavior: "instant" as ScrollBehavior });
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const start = window.scrollY;
+    const top = story.getBoundingClientRect().top + window.scrollY - (document.querySelector("header")?.clientHeight ?? 0);
+    const end = top + story.offsetHeight - window.innerHeight;
+    if (reduce) { go(top); return; }
+
+    let raf = 0;
+    let t0 = 0;
+    const lead = 900; // ms to reach the scene
+    const walk = Math.min(9000, Math.max(5000, (end - top) * 3)); // ms to play the scene
+    const stop = () => {
+      cancelAnimationFrame(raf);
+      for (const ev of ["wheel", "touchstart", "keydown", "pointerdown"] as const) window.removeEventListener(ev, stop);
+    };
+    for (const ev of ["wheel", "touchstart", "keydown", "pointerdown"] as const) window.addEventListener(ev, stop, { passive: true });
+    const ease = (x: number) => (x < 0.5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2);
+    const step = (now: number) => {
+      if (!t0) t0 = now;
+      const t = now - t0;
+      if (t < lead) go(start + (top - start) * ease(t / lead));
+      else if (t < lead + walk) go(top + (end - top) * ((t - lead) / walk));
+      else { go(end); stop(); return; }
+      raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+  };
 
   const toggleSound = () => {
     const v = ref.current;
@@ -58,7 +95,7 @@ export default function Reel() {
         </p>
         <p>Teen you deserved a closet that scrolls, matches and tells you the truth. Grown-up you can finally have one.</p>
         <div className="btns">
-          <a className="btn primary" href="#how">Show me how</a>
+          <a className="btn primary" href="#how" onClick={tour}>Show me how</a>
           {hasVideo && (
             <button type="button" className="btn" onClick={toggleSound}>
               {muted ? "Sound on" : "Sound off"}
