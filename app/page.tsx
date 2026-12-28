@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Reel from "@/components/Reel";
-import WardrobeRail from "@/components/WardrobeRail";
+import HoloCloset from "@/components/HoloCloset";
 import ClosetCheck from "@/components/ClosetCheck";
 import { pages } from "@/data/content";
 import styles from "./home.module.css";
@@ -19,23 +19,7 @@ export default function Home() {
     <>
       <Reel />
 
-      <section id="how" className={`band dark ${styles.hero}`}>
-        <div className={`wrap ${styles.heroGrid}`}>
-          <div>
-            <span className={styles.pill}>Your closet, but it talks back</span>
-            <h2 className={styles.heroTitle}>Vouch wants to be there right before every fashion purchase in India</h2>
-            <p className="lead">
-              It knows what you already own. A shopping app only knows what you bought from it. Try the closet check
-              below, then explore the market, the rivals and the big open questions.
-            </p>
-            <div className="btns">
-              <a className="btn sun" href="#play">Try the closet check</a>
-              <Link className="btn" href="/questions">The big questions</Link>
-            </div>
-          </div>
-          <WardrobeRail />
-        </div>
-      </section>
+      <HoloCloset />
 
       <section id="play" className="band">
         <div className="wrap">
