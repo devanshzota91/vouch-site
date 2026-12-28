@@ -26,7 +26,7 @@ const seg = (p: number, a: number, b: number) => clamp((p - a) / (b - a));
 const ease = (t: number) => t * t * (3 - 2 * t);
 const easeIO = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
-export type ClosetScene = ReturnType<typeof createClosetScene>;
+export type ClosetScene = Awaited<ReturnType<typeof createClosetScene>>;
 
 export async function createClosetScene(canvas: HTMLCanvasElement, opts: { hi: boolean; onActive: (i: number) => void; reduced: boolean }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
