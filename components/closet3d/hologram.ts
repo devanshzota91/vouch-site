@@ -91,6 +91,30 @@ export function createHologram() {
   add(new THREE.SphereGeometry(0.02, 12, 8), head, [-0.088, -0.005, 0], [0.5, 1, 0.8]); // ears
   add(new THREE.SphereGeometry(0.02, 12, 8), head, [0.088, -0.005, 0], [0.5, 1, 0.8]);
 
+  // Facial structure so the face reads as a person, not a blank egg
+  add(new THREE.SphereGeometry(0.03, 16, 10), head, [-0.035, 0.022, 0.078], [1.2, 0.55, 0.7]); // brow ridge
+  add(new THREE.SphereGeometry(0.03, 16, 10), head, [0.035, 0.022, 0.078], [1.2, 0.55, 0.7]);
+  add(new THREE.SphereGeometry(0.026, 16, 10), head, [-0.05, -0.03, 0.068], [1, 0.8, 0.8]); // cheekbones
+  add(new THREE.SphereGeometry(0.026, 16, 10), head, [0.05, -0.03, 0.068], [1, 0.8, 0.8]);
+  add(new THREE.SphereGeometry(0.022, 12, 8), head, [0, -0.105, 0.06], [1.3, 0.8, 1]); // chin
+  add(new THREE.SphereGeometry(0.014, 10, 8), head, [0, -0.07, 0.092], [2.2, 0.6, 0.6]); // lips
+  // Short, neatly combed hair: a cap over the crown, fuller at the front
+  add(new THREE.SphereGeometry(0.103, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.55), head, [0, 0.012, -0.004], [0.9, 1.08, 1.04]);
+  add(new THREE.SphereGeometry(0.05, 20, 12), head, [0, 0.085, 0.045], [1.6, 0.6, 1.1]); // front sweep
+
+  // Tailored suit: jacket skirt flaring over the hips, lapels, shirt collar and tie
+  const skirt = new THREE.LatheGeometry([[0.172, 0.12], [0.18, 0.02], [0.19, -0.08], [0.2, -0.16]].map(([r, y]) => new THREE.Vector2(r, y)), 40);
+  add(skirt, pelvis, [0, 0, 0], [1, 1, 0.66]);
+  for (const s of [-1, 1]) {
+    const lapel = new THREE.Shape();
+    lapel.moveTo(0, 0); lapel.lineTo(s * 0.075, -0.02); lapel.lineTo(s * 0.03, -0.24); lapel.lineTo(0, -0.27); lapel.closePath();
+    add(new THREE.ExtrudeGeometry(lapel, { depth: 0.012, bevelEnabled: false }), pelvis, [s * 0.012, 0.52, 0.11]);
+  }
+  const tie = new THREE.Shape();
+  tie.moveTo(-0.012, 0); tie.lineTo(0.012, 0); tie.lineTo(0.022, -0.26); tie.lineTo(0, -0.29); tie.lineTo(-0.022, -0.26); tie.closePath();
+  add(new THREE.ExtrudeGeometry(tie, { depth: 0.01, bevelEnabled: false }), pelvis, [0, 0.52, 0.118]);
+  add(new THREE.TorusGeometry(0.055, 0.012, 8, 20, Math.PI), neck, [0, 0.0, 0.01], [1, 0.6, 1]).rotation.x = Math.PI / 2; // collar
+
   const limb = (side: -1 | 1): Limb => {
     // Arm
     const shoulder = new THREE.Group();
@@ -108,14 +132,13 @@ export function createHologram() {
     const hip = new THREE.Group();
     hip.position.set(side * 0.09, -0.03, 0);
     pelvis.add(hip);
-    add(new THREE.CylinderGeometry(0.08, 0.052, 0.44, 22), hip, [0, -0.22, 0]);
+    add(new THREE.CylinderGeometry(0.082, 0.06, 0.44, 22), hip, [0, -0.22, 0]);
     const knee = new THREE.Group();
     knee.position.y = -0.44;
     hip.add(knee);
     add(new THREE.SphereGeometry(0.052, 16, 12), knee);
-    add(new THREE.CylinderGeometry(0.052, 0.034, 0.41, 22), knee, [0, -0.205, 0]);
-    add(new THREE.SphereGeometry(0.05, 16, 12), knee, [0, -0.16, -0.025], [0.9, 1.6, 0.9]); // calf muscle
-    const ankle = new THREE.Group();
+    add(new THREE.CylinderGeometry(0.06, 0.05, 0.41, 22), knee, [0, -0.205, 0]);
+        const ankle = new THREE.Group();
     ankle.position.y = -0.43;
     knee.add(ankle);
     add(new THREE.CapsuleGeometry(0.038, 0.13, 6, 12), ankle, [0, -0.03, 0.05], [1, 0.7, 1]).rotation.x = Math.PI / 2;
